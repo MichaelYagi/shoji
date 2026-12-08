@@ -117,6 +117,17 @@ export interface GalleryOptions {
   /** Registered plugins; each plugin's own options nest under options[plugin.name]. */
   plugins?: ShojiPlugin[];
   /**
+   * DESIGN.md §2.9 — where the lightbox (`.shoji-outer`) is attached;
+   * default `document.body`. Pass a host's own modal `<dialog>` to open a
+   * gallery from inside it: a modal dialog sits above every z-index and
+   * makes everything outside it inert, so a lightbox on `document.body`
+   * would be hidden behind it and unclickable. A function is resolved on
+   * every `open()` (one instance can follow whichever dialog is open);
+   * `null`/`undefined`, or an element not in the document, falls back to
+   * `document.body`.
+   */
+  container?: HTMLElement | (() => HTMLElement | null | undefined);
+  /**
    * DESIGN.md §2.8 — ms of inactivity before all buttons/overlays (toolbar,
    * prev/next, counter, caption) auto-hide; default 5000. `0` does not turn
    * auto-hide off — it does the opposite: controls are hidden immediately

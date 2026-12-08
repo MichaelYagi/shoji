@@ -527,6 +527,48 @@
   display: none;
 }
 
+/* DESIGN.md §4.3 "Embed fallback" — shown in place of a provider embed that
+   can't play (owner disallowed, age-restricted, private, removed, region-
+   blocked): a short message and a link to the video's own page. The embed
+   itself stays in place, hidden (`[hidden]` on each of its own children). */
+.shoji-slide-provider-video > [hidden] {
+  display: none !important;
+}
+
+.shoji-video-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--shoji-spacing-md);
+  padding: var(--shoji-spacing-lg);
+  max-width: 32rem;
+  text-align: center;
+  color: var(--shoji-color-fg);
+}
+
+.shoji-video-fallback-message {
+  margin: 0;
+}
+
+.shoji-video-fallback-link {
+  display: inline-block;
+  padding: var(--shoji-spacing-sm) var(--shoji-spacing-md);
+  border-radius: var(--shoji-video-fallback-link-radius, 999px);
+  background: var(--shoji-color-accent);
+  color: var(--shoji-video-fallback-link-fg, #fff);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.shoji-video-fallback-link:hover {
+  filter: brightness(1.1);
+}
+
+.shoji-video-fallback-link:focus-visible {
+  outline: var(--shoji-focus-ring);
+  outline-offset: 2px;
+}
+
 /* `.shoji-video-mount` — src/plugins/video/vimeo.ts's own wrapper div,
    which its SDK would otherwise size itself (a small fixed default
    normally, or its own `responsive: true` option's aspect-ratio-from-width-

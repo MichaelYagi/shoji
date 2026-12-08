@@ -1,4 +1,5 @@
 import type { VideoProviderRenderer } from '../../core/plugin';
+import type { ProviderOptions } from './fallback';
 
 /**
  * The bits of Vimeo's Player SDK actually used here — not in `lib.dom.d.ts`
@@ -122,7 +123,23 @@ function wirePlayableContract(container: HTMLElement, player: VimeoPlayer): Play
  * CDN paths only oEmbed's response actually reveals — before finally
  * falling back to the plain spinner if that request never resolves.
  */
-export const renderVimeo: VideoProviderRenderer = (container, item, onReady, signal, setPoster) => {
+/**
+ * DESIGN.md §4.3 — a Vimeo renderer with the Video plugin's `onEmbedError`
+ * handler; `renderVimeo` below is the same with none, for direct use.
+ */
+export function createVimeoRenderer(options: ProviderOptions = {}): VideoProviderRenderer {
+  return (container, item, onReady, signal, setPoster) =>
+    render(container, item, onReady, signal, setPoster, options);
+}
+
+const render = (
+  container: HTMLElement,
+  item: Parameters<VideoProviderRenderer>[1],
+  onReady: () => void,
+  signal: AbortSignal,
+  setPoster: (url: string) => void,
+  options: ProviderOptions,
+): void => {
   if (item.video?.provider !== 'vimeo') return;
   const { id, url } = item.video;
   if (!id && !url) {
@@ -260,11 +277,16 @@ export const renderVimeo: VideoProviderRenderer = (container, item, onReady, sig
     // out (bad id, privacy-restricted, password-protected) without ever
     // becoming ready. Autoplay (DESIGN.md §4.1) listens for this to skip to
     // the next slide instead of stalling.
-    player.on('error', (error) =>
+    // DESIGN.md §4.3 "Embed fallback" — then, once, the plugin's handler.
+    let failed = false;
+    player.on('error', (error) => {
       playable.dispatchEvent(
         new CustomEvent('error', { bubbles: true, detail: { name: error.name } }),
-      ),
-    );
+      );
+      if (failed || signal.aborted) return;
+      failed = true;
+      options.onEmbedError?.(container, item, onReady);
+    });
 
     player.ready().then(() => {
       wirePlayableContract(container, player);
@@ -309,3 +331,5 @@ export const renderVimeo: VideoProviderRenderer = (container, item, onReady, sig
     );
   });
 };
+
+export const renderVimeo: VideoProviderRenderer = createVimeoRenderer();

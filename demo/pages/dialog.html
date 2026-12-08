@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shoji Demo — Inside a dialog</title>
+    <link rel="stylesheet" href="../demo.css" />
+  </head>
+  <body>
+    <h1>Shoji</h1>
+    <nav class="demo-nav">
+      <a href="../index.html">Zero-config</a>
+      <a href="./data-attributes.html">data-shoji-* attributes</a>
+      <a href="./custom-selector.html">Custom selector</a>
+      <a href="./dynamic-mode.html">Dynamic mode</a>
+      <a href="./infinite-scroll.html">Infinite scroll</a>
+      <a href="./layout.html">Layout (masonry)</a>
+      <a href="./transitions.html">Transitions</a>
+      <a href="./video.html">Video (YouTube + Vimeo)</a>
+      <a href="./dialog.html" aria-current="page">Inside a dialog</a>
+    </nav>
+    <p>
+      A gallery opened from inside the host's own modal <code>&lt;dialog&gt;</code>. A modal dialog
+      sits above every <code>z-index</code> and makes the rest of the page inert, so the lightbox is
+      mounted inside it with <code>container</code> (DESIGN.md §2.9). The last tile is a YouTube
+      video that can't play embedded: the Video plugin's <code>onEmbedError</code> shows a link to
+      it instead of an endless spinner (DESIGN.md §4.3).
+    </p>
+    <button id="open-dialog" type="button">Open the dialog</button>
+    <dialog id="host-dialog" aria-label="Host dialog">
+      <p>The host's own dialog. Its thumbnails open Shoji inside it.</p>
+      <div id="thumbs" class="thumb-grid"></div>
+      <button id="close-dialog" type="button">Close the dialog</button>
+    </dialog>
+    <p id="status">Shoji not yet initialized.</p>
+    <script type="module" src="./dialog.ts"></script>
+  </body>
+</html>
