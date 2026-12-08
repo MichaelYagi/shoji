@@ -92,4 +92,29 @@ describe('container option (DESIGN.md §2.9)', () => {
     expect(event.defaultPrevented).toBe(true);
     gallery.destroy();
   });
+
+  it("stops the container's own scrolling while open (its scrollbar would show through the lightbox), and restores it after", async () => {
+    const dialog = document.createElement('dialog');
+    dialog.style.overflow = 'auto';
+    document.body.appendChild(dialog);
+    const gallery = new Gallery(document.createElement('div'), { items, container: dialog });
+    gallery.open(0);
+    expect(dialog.style.overflow).toBe('hidden');
+    gallery.close();
+    await new Promise((r) => setTimeout(r, 1000)); // (close runs its own transition first)
+    expect(dialog.style.overflow).toBe('auto');
+
+    gallery.open(1);
+    expect(dialog.style.overflow).toBe('hidden');
+    gallery.destroy(); // destroyed while open: restored too
+    expect(dialog.style.overflow).toBe('auto');
+  });
+
+  it('leaves document.body to the page scroll lock (unchanged) when there is no container', () => {
+    document.body.style.overflow = '';
+    const gallery = new Gallery(document.createElement('div'), { items });
+    gallery.open(0);
+    gallery.destroy();
+    expect(document.body.style.overflow).toBe('');
+  });
 });

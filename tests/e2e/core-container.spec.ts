@@ -42,6 +42,19 @@ test('Escape closes the lightbox only; the host dialog stays open', async ({ pag
   await expect(page.locator('#host-dialog')).toBeVisible();
 });
 
+test("the host dialog's own scrollbar is put away while the lightbox is open, and back after", async ({
+  page,
+}) => {
+  const dialog = page.locator('#host-dialog');
+  const before = await dialog.evaluate((el) => getComputedStyle(el).overflowY);
+  await page.locator('#host-dialog [data-shoji-id="one"]').click();
+  await expect(page.locator('#host-dialog .shoji-outer.shoji-open')).toBeVisible();
+  await expect(dialog).toHaveCSS('overflow-y', 'hidden');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.shoji-outer.shoji-open')).toHaveCount(0);
+  await expect(dialog).toHaveCSS('overflow-y', before);
+});
+
 test('a YouTube video that cannot play embedded shows a link to it, not an endless spinner', async ({
   page,
 }) => {

@@ -173,6 +173,8 @@ export class Gallery {
   private closable = true;
   private autoHideDelay: number | false = 5000;
   /** DESIGN.md §2.9 */
+  private lockedContainer: { el: HTMLElement; overflow: string } | null = null;
+  /** DESIGN.md §2.9 */
   private container: GalleryOptions['container'];
   /** DESIGN.md §3.1a — GalleryOptions.maxPinnedToolbarButtons; see measureToolbarOverflow(). */
   private maxPinnedToolbarButtons = 2;
@@ -1656,6 +1658,10 @@ export class Gallery {
     // DESIGN.md §2.9 — the container may have changed since the last open.
     const target = this.mountTarget();
     if (this.dom && this.dom.outer.parentElement !== target) target.appendChild(this.dom.outer);
+    if (target !== document.body) {
+      this.lockedContainer = { el: target, overflow: target.style.overflow };
+      target.style.overflow = 'hidden';
+    }
     this.opened = true;
     this.activeIndex = index;
     this.captionVisibleOnVideo = !!this.options.showVideoCaption;
@@ -2042,6 +2048,10 @@ export class Gallery {
     this.isClosing = false;
     this.opened = false;
     unlockBodyScroll();
+    if (this.lockedContainer) {
+      this.lockedContainer.el.style.overflow = this.lockedContainer.overflow;
+      this.lockedContainer = null;
+    }
     document.removeEventListener('keydown', this.onKeydown);
     this.focusTrap.deactivate();
     this.dom?.outer.classList.remove('shoji-open');
