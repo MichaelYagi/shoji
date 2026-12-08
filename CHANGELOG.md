@@ -5,6 +5,39 @@ All notable changes to this project are documented here. Format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0, so minor bumps may
 still include breaking changes).
 
+## [0.1.0-beta.19] - 2026-12-08
+
+### Added
+
+- **`container` option: open a gallery from inside your own modal
+  `<dialog>`.** A modal dialog sits above every `z-index` and makes the
+  rest of the page unclickable, so a lightbox attached to `document.body`
+  was hidden behind it and couldn't be used. `container` takes an element,
+  or a function checked on every `open()` (one gallery can follow
+  whichever dialog is open); anything unusable falls back to
+  `document.body`. Escape closes only the lightbox, not the dialog around
+  it. New "Inside a dialog" demo page (DESIGN.md §2.9).
+- **Video plugin: a fallback for videos that can't play embedded** — the
+  owner disallowed it, or it's age-restricted, private, removed, or not
+  available in the viewer's country. Before, the slide stayed on its
+  spinner forever. `onEmbedError`: `'link'` (default) shows a message and
+  a _Watch on YouTube/Vimeo_ link to the video's own page; `'open'` also
+  opens that page in a new tab and closes the gallery (keeping the link if
+  the browser blocks the tab); `'none'` keeps the previous behavior. The
+  plain `error` event Autoplay listens for is still dispatched
+  (DESIGN.md §4.3).
+- **Video plugin: `noCookie`** — YouTube's privacy-enhanced player
+  (`www.youtube-nocookie.com`), for pages whose Content-Security-Policy
+  only allows that host.
+
+### Fixed
+
+- **YouTube embeds on pages with `Referrer-Policy: no-referrer`.** YouTube
+  now refuses an embed whose page sends no referrer (error 153), so on such
+  a page every YouTube slide failed in Safari/WebKit. Shoji now builds the
+  YouTube iframe itself with its own referrer rule (the page's origin only,
+  to YouTube only), leaving the page's own policy as it is.
+
 ## [0.1.0-beta.18] - 2026-09-10
 
 ### Fixed

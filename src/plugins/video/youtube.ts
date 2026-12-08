@@ -1,4 +1,5 @@
 import type { VideoProviderRenderer } from '../../core/plugin';
+import type { ProviderOptions } from './fallback';
 
 /**
  * The bits of the YouTube IFrame Player API actually used here — not in
@@ -36,6 +37,8 @@ interface YTNamespace {
     el: HTMLElement,
     opts: {
       videoId: string;
+      /** DESIGN.md §4.3 `noCookie` — the IFrame API's own player-host option. */
+      host?: string;
       playerVars?: { playsinline?: 0 | 1; rel?: 0 | 1 };
       events?: {
         onReady?: () => void;
@@ -143,13 +146,24 @@ function handleStateChange(
  * needed, unlike Vimeo's oEmbed-based equivalent (`vimeo.ts`) — before
  * finally falling back to the plain spinner if even that never resolves.
  */
-export const renderYouTube: VideoProviderRenderer = (
-  container,
-  item,
-  onReady,
-  signal,
-  setPoster,
-) => {
+/**
+ * DESIGN.md §4.3 — a YouTube renderer with the Video plugin's options
+ * (`noCookie`, and the `onEmbedError` handler it builds); `renderYouTube`
+ * below is the same with none, for direct use.
+ */
+export function createYouTubeRenderer(options: ProviderOptions = {}): VideoProviderRenderer {
+  return (container, item, onReady, signal, setPoster) =>
+    render(container, item, onReady, signal, setPoster, options);
+}
+
+const render = (
+  container: HTMLElement,
+  item: Parameters<VideoProviderRenderer>[1],
+  onReady: () => void,
+  signal: AbortSignal,
+  setPoster: (url: string) => void,
+  options: ProviderOptions,
+): void => {
   if (item.video?.provider !== 'youtube') return;
   const videoId = item.video.id;
   if (!videoId) {
@@ -172,15 +186,34 @@ export const renderYouTube: VideoProviderRenderer = (
   // setPoster at all — no error handling needed for that.
   if (!item.poster) setPoster(`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`);
 
-  const mount = document.createElement('div');
+  // DESIGN.md §4.3 — the iframe is built here (the player then attaches to
+  // it), not left to the API: only an element we create can carry its own
+  // referrerpolicy, and YouTube refuses (error 153) an embed whose page
+  // sends no referrer — a host's own `Referrer-Policy: no-referrer` would
+  // otherwise break every embed. The origin only, and only to YouTube.
+  const host = options.noCookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+  const query = new URLSearchParams({
+    enablejsapi: '1',
+    playsinline: '1',
+    rel: '0',
+    origin: window.location.origin,
+  });
+  const mount = document.createElement('iframe');
+  mount.src = `${host}/embed/${encodeURIComponent(videoId)}?${query}`;
+  mount.title = item.alt ?? '';
+  mount.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  mount.setAttribute('allowfullscreen', '');
+  mount.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   container.appendChild(mount);
 
   loadYouTubeApi().then((YT) => {
     if (signal.aborted) return; // navigated away before the (possibly first-ever, slow) API load resolved
 
     const playable = container as PlayableElement;
+    let failed = false;
     const player = new YT.Player(mount, {
       videoId,
+      ...(options.noCookie ? { host: 'https://www.youtube-nocookie.com' } : {}),
       playerVars: { playsinline: 1, rel: 0 },
       events: {
         // `new YT.Player()` returns before the embed's own internal bootstrap
@@ -204,12 +237,20 @@ export const renderYouTube: VideoProviderRenderer = (
         // (e.g. a removed/private video), so playable isn't a safe assumption
         // here the way it is in onStateChange. Autoplay (DESIGN.md §4.1)
         // listens for this to skip to the next slide instead of stalling.
-        onError: (event) =>
+        // DESIGN.md §4.3 "Embed fallback" — then, once, the plugin's
+        // handler (a link to the video's page, or opening it).
+        onError: (event) => {
           playable.dispatchEvent(
             new CustomEvent('error', { bubbles: true, detail: { code: event.data } }),
-          ),
+          );
+          if (failed || signal.aborted) return;
+          failed = true;
+          options.onEmbedError?.(container, item, onReady);
+        },
       },
     });
     signal.addEventListener('abort', () => player.destroy(), { once: true });
   });
 };
+
+export const renderYouTube: VideoProviderRenderer = createYouTubeRenderer();

@@ -169,10 +169,33 @@
             <code>provider: 'html5'</code>. Shows a poster while the embed loads:
             <code>item.poster</code> if set, else a fallback thumbnail (YouTube's predictable
             <code>hqdefault.jpg</code> URL; Vimeo's own oEmbed-fetched one), else the plain spinner.
-            Autoplay's slideshow waits for the real player's own <code>ended</code>
-            state, same as native video.
+            Autoplay's slideshow waits for the real player's own <code>ended</code> state, same as
+            native video. A video that can't play embedded (its owner disallowed it, or it's
+            age-restricted, private, removed, or not available in the viewer's country) falls back
+            per <code>onEmbedError</code> instead of an endless spinner.
           </td>
-          <td>none — no options object</td>
+          <td>
+            All optional:
+            <ul>
+              <li>
+                <code>onEmbedError</code> — <code>'link'</code> (default): a message and a
+                <em>Watch on YouTube/Vimeo</em> link to the video's own page; <code>'open'</code>:
+                that, plus opening the page in a new tab and closing the gallery (the link stays if
+                the browser blocks the tab); <code>'none'</code>: nothing beyond the
+                <code>error</code> event.
+              </li>
+              <li>
+                <code>noCookie</code> (<code>false</code>) — YouTube's privacy-enhanced player
+                (<code>www.youtube-nocookie.com</code>): no cookies until the viewer plays.
+              </li>
+              <li>
+                <code>locale</code> — <code>videoUnavailable</code>, <code>watchVideo</code> (<code
+                  >{provider}</code
+                >
+                is replaced with the provider's name).
+              </li>
+            </ul>
+          </td>
         </tr>
       </tbody>
     </table>

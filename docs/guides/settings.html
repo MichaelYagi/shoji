@@ -113,6 +113,27 @@
           </td>
         </tr>
         <tr>
+          <td><code>container</code></td>
+          <td><code>document.body</code></td>
+          <td>
+            <p>
+              Where the lightbox is attached: an element, or a function returning one (checked on
+              every <code>open()</code>). Pass your own modal <code>&lt;dialog&gt;</code> when the
+              gallery opens from inside it — a modal dialog sits above everything else and makes the
+              rest of the page unclickable, so a lightbox on <code>document.body</code> would be
+              hidden behind it. Escape then closes only the lightbox, not your dialog.
+            </p>
+            <pre><code>new Shoji(el, {
+  items,
+  container: () =&gt; (dialog.open ? dialog : null), // null: document.body
+});</code></pre>
+            <p>
+              <code>null</code>/<code>undefined</code>, or an element not in the document, falls
+              back to <code>document.body</code>.
+            </p>
+          </td>
+        </tr>
+        <tr>
           <td><code>maxPinnedToolbarButtons</code></td>
           <td><code>2</code></td>
           <td>

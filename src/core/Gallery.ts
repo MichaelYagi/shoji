@@ -172,6 +172,8 @@ export class Gallery {
   private loop = true;
   private closable = true;
   private autoHideDelay: number | false = 5000;
+  /** DESIGN.md §2.9 */
+  private container: GalleryOptions['container'];
   /** DESIGN.md §3.1a — GalleryOptions.maxPinnedToolbarButtons; see measureToolbarOverflow(). */
   private maxPinnedToolbarButtons = 2;
   private readonly focusTrap = new FocusTrap();
@@ -413,6 +415,7 @@ export class Gallery {
     this.loop = options.loop ?? true;
     this.closable = options.closable ?? true;
     this.autoHideDelay = options.autoHideDelay ?? 5000;
+    this.container = options.container;
     this.maxPinnedToolbarButtons = options.maxPinnedToolbarButtons ?? 2;
     // Reset explicitly — a reinit() call must not inherit these from before.
     this.activeIndex = 0;
@@ -522,6 +525,13 @@ export class Gallery {
 
   private clampToRange(index: number): number {
     return Math.min(Math.max(index, 0), Math.max(this.itemList.length - 1, 0));
+  }
+
+  /** DESIGN.md §2.9 — `container` (resolved now), else `document.body`. */
+  private mountTarget(): HTMLElement {
+    const option = this.container;
+    const resolved = typeof option === 'function' ? option() : option;
+    return resolved && resolved.isConnected ? resolved : document.body;
   }
 
   private ensureLightbox(): void {
@@ -640,7 +650,7 @@ export class Gallery {
       this.wireControlHover(el);
     }
 
-    document.body.appendChild(dom.outer);
+    this.mountTarget().appendChild(dom.outer);
 
     // DESIGN.md §2.3a — a fixed single-row assumption undercounted a busy
     // toolbar (many plugins registering buttons) wrapping to multiple rows
@@ -1643,6 +1653,9 @@ export class Gallery {
     if (this.destroyed || this.opened) return;
     this.bus.emit('beforeOpen', { index });
     this.ensureLightbox();
+    // DESIGN.md §2.9 — the container may have changed since the last open.
+    const target = this.mountTarget();
+    if (this.dom && this.dom.outer.parentElement !== target) target.appendChild(this.dom.outer);
     this.opened = true;
     this.activeIndex = index;
     this.captionVisibleOnVideo = !!this.options.showVideoCaption;
