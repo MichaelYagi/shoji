@@ -30,6 +30,14 @@ still include breaking changes).
   (`www.youtube-nocookie.com`), for pages whose Content-Security-Policy
   only allows that host.
 
+### Fixed
+
+- **YouTube embeds on pages with `Referrer-Policy: no-referrer`.** YouTube
+  now refuses an embed whose page sends no referrer (error 153), so on such
+  a page every YouTube slide failed in Safari/WebKit. Shoji now builds the
+  YouTube iframe itself with its own referrer rule (the page's origin only,
+  to YouTube only), leaving the page's own policy as it is.
+
 ## [0.1.0-beta.18] - 2026-09-10
 
 ### Fixed

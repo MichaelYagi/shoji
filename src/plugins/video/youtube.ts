@@ -186,7 +186,24 @@ const render = (
   // setPoster at all — no error handling needed for that.
   if (!item.poster) setPoster(`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`);
 
-  const mount = document.createElement('div');
+  // DESIGN.md §4.3 — the iframe is built here (the player then attaches to
+  // it), not left to the API: only an element we create can carry its own
+  // referrerpolicy, and YouTube refuses (error 153) an embed whose page
+  // sends no referrer — a host's own `Referrer-Policy: no-referrer` would
+  // otherwise break every embed. The origin only, and only to YouTube.
+  const host = options.noCookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+  const query = new URLSearchParams({
+    enablejsapi: '1',
+    playsinline: '1',
+    rel: '0',
+    origin: window.location.origin,
+  });
+  const mount = document.createElement('iframe');
+  mount.src = `${host}/embed/${encodeURIComponent(videoId)}?${query}`;
+  mount.title = item.alt ?? '';
+  mount.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  mount.setAttribute('allowfullscreen', '');
+  mount.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   container.appendChild(mount);
 
   loadYouTubeApi().then((YT) => {

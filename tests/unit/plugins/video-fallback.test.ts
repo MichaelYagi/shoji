@@ -28,7 +28,9 @@ beforeEach(() => {
     unMute = vi.fn();
     isMuted = vi.fn(() => false);
     opts: FakePlayer['opts'];
-    constructor(_el: HTMLElement, opts: FakePlayer['opts']) {
+    el: HTMLElement;
+    constructor(el: HTMLElement, opts: FakePlayer['opts']) {
+      this.el = el;
       this.opts = opts;
       players.push(this as unknown as FakePlayer);
     }
@@ -210,6 +212,40 @@ describe('Video plugin — noCookie (DESIGN.md §4.3)', () => {
     off.open(0);
     await flush();
     expect(players[0]!.opts.host).toBeUndefined();
+    off.destroy();
+  });
+
+  it("builds YouTube's iframe itself, with its own referrer rule (a host's no-referrer policy otherwise gets error 153 from YouTube)", async () => {
+    const on = new Gallery(document.createElement('div'), {
+      items,
+      plugins: [Video],
+      preload: 0,
+      video: { noCookie: true },
+    });
+    on.open(0);
+    await flush();
+    const frame = document.querySelector<HTMLIFrameElement>('.shoji-slide-provider-video > iframe');
+    expect(frame).not.toBeNull();
+    expect(frame?.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+    const src = new URL(frame!.src);
+    expect(src.origin).toBe('https://www.youtube-nocookie.com');
+    expect(src.pathname).toBe('/embed/blocked1');
+    expect(src.searchParams.get('enablejsapi')).toBe('1');
+    expect(src.searchParams.get('origin')).toBe(window.location.origin);
+    expect(frame?.hasAttribute('allowfullscreen')).toBe(true);
+    // the player is attached to that iframe, not a placeholder it would replace
+    expect((players[0] as unknown as { el: HTMLElement }).el).toBe(frame);
+    on.destroy();
+
+    players = [];
+    const off = new Gallery(document.createElement('div'), { items, plugins: [Video], preload: 0 });
+    off.open(0);
+    await flush();
+    expect(
+      new URL(
+        document.querySelector<HTMLIFrameElement>('.shoji-slide-provider-video > iframe')!.src,
+      ).origin,
+    ).toBe('https://www.youtube.com');
     off.destroy();
   });
 
