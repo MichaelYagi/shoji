@@ -5,6 +5,16 @@ All notable changes to this project are documented here. Format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0, so minor bumps may
 still include breaking changes).
 
+## [0.1.0-beta.20] - 2026-12-08
+
+### Fixed
+
+- **A scrollable `container`'s scrollbar no longer shows through the open
+  lightbox.** The browser paints a scroller's own scrollbar above
+  everything inside it, the lightbox included, so a host dialog's scrollbar
+  stayed visible on top of the gallery. Its scrolling is now stopped while
+  the lightbox is open and restored when it closes (DESIGN.md §2.9).
+
 ## [0.1.0-beta.19] - 2026-12-08
 
 ### Added
