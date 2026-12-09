@@ -32,6 +32,13 @@ const items: GalleryItem[] = [
   },
 ];
 
+// A second set, for "Next set": one gallery reused for another list (a host showing
+// one title's pictures, then the next title's) — DESIGN.md §2.3.
+const nextItems: GalleryItem[] = [
+  { id: 'three', src: tile('Three', '#6a1b9a'), thumb: tile('Three', '#6a1b9a'), alt: 'Three' },
+  { id: 'four', src: tile('Four', '#2e7d32'), thumb: tile('Four', '#2e7d32'), alt: 'Four' },
+];
+
 if (dialog && thumbs && status) {
   const gallery = new Shoji(document.createElement('div'), {
     items,
@@ -39,12 +46,22 @@ if (dialog && thumbs && status) {
     plugins: [Shoji.Video],
     video: { onEmbedError: 'link', noCookie: true },
   });
-  thumbs.innerHTML = items
-    .map(
-      (item, i) =>
-        `<a href="#" data-index="${i}" data-shoji-id="${item.id}"><img src="${item.thumb}" alt="${item.alt}" /></a>`,
-    )
-    .join('');
+  const renderThumbs = (list: GalleryItem[]): void => {
+    thumbs.innerHTML = list
+      .map(
+        (item, i) =>
+          `<a href="#" data-index="${i}" data-shoji-id="${item.id}"><img src="${item.thumb}" alt="${item.alt}" /></a>`,
+      )
+      .join('');
+  };
+  renderThumbs(items);
+  let showingNext = false;
+  document.querySelector('#next-set')?.addEventListener('click', () => {
+    showingNext = !showingNext;
+    const list = showingNext ? nextItems : items;
+    gallery.updateSlides(list);
+    renderThumbs(list);
+  });
   thumbs.addEventListener('click', (event) => {
     const link = (event.target as HTMLElement).closest<HTMLElement>('[data-index]');
     if (!link) return;

@@ -13,6 +13,10 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+async function flush(): Promise<void> {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+}
+
 function container(html: string): HTMLElement {
   const el = document.createElement('div');
   el.innerHTML = html;
@@ -176,6 +180,43 @@ describe('Gallery — dynamic mode', () => {
     gallery.updateSlides([{ id: 'a', src: 'a.jpg' }]);
 
     expect(gallery.currentIndex).toBe(0);
+  });
+
+  it('shows the new item, not the old one, when a changed list opens at the same index', async () => {
+    const el = document.createElement('div');
+    const gallery = new Gallery(el, {
+      items: [{ src: 'a0.jpg' }, { src: 'a1.jpg' }, { src: 'a2.jpg' }],
+    });
+    gallery.open(1);
+    await flush();
+    gallery.close();
+    await flush();
+
+    // the same gallery reused for another set (e.g. the next title's scenes)
+    gallery.updateSlides([{ src: 'b0.jpg' }, { src: 'b1.jpg' }, { src: 'b2.jpg' }], 1);
+    gallery.open(1);
+    await flush();
+
+    const srcs = [...document.querySelectorAll<HTMLImageElement>('.shoji-slide-img')].map((i) =>
+      i.getAttribute('src'),
+    );
+    expect(srcs).toContain('b1.jpg');
+    expect(srcs.filter((s) => s?.startsWith('a'))).toEqual([]);
+    gallery.destroy();
+  });
+
+  it('keeps ready media for items that stay at the same index', async () => {
+    const el = document.createElement('div');
+    const gallery = new Gallery(el, { items: [{ src: 'a0.jpg' }, { src: 'a1.jpg' }] });
+    gallery.open(0);
+    await flush();
+    const before = document.querySelector<HTMLImageElement>('.shoji-slide-img[src="a0.jpg"]');
+
+    gallery.updateSlides([{ src: 'a0.jpg' }, { src: 'a1.jpg' }, { src: 'a2.jpg' }]);
+    await flush();
+
+    expect(document.querySelector('.shoji-slide-img[src="a0.jpg"]')).toBe(before);
+    gallery.destroy();
   });
 
   it('updateSlides emits itemsUpdated', () => {

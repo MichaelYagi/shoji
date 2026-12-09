@@ -5,6 +5,19 @@ All notable changes to this project are documented here. Format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0, so minor bumps may
 still include breaking changes).
 
+## [0.1.0-beta.21] - 2026-12-09
+
+### Fixed
+
+- **A changed item list no longer shows the previous list's media.** A
+  gallery reused for another set (`updateSlides()`, then `open(i)`, e.g. one
+  title's pictures and then the next title's) could show the old set's
+  picture at that position, kept ready from before. What's ready or loading
+  for a position is now tied to the item there too, and rebuilt when the
+  item changes; items that stay where they were keep what they had
+  (DESIGN.md §2.3). The "Inside a dialog" demo page has a "Next set" button
+  showing it.
+
 ## [0.1.0-beta.20] - 2026-12-08
 
 ### Fixed
