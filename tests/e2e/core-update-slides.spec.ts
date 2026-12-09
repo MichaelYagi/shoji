@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
  * DESIGN.md §2.3 (a changed item list showed the previous list's media): on the "Inside a
@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
  * ready from the old set.
  */
 
-const activeSrc = (page: import('@playwright/test').Page) =>
+const activeSrc = (page: Page) =>
   page.evaluate(() => {
     const slide = [
       ...document.querySelectorAll<HTMLElement>('.shoji-outer.shoji-open .shoji-slide'),
