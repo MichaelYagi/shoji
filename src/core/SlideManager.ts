@@ -11,7 +11,13 @@ interface Slot {
   assignedIndex: number | null;
   /** False from the moment a slot is (re)assigned a new index until that index's content has actually swapped in — see `isActiveReady()`. */
   ready: boolean;
+  /** The item (`id ?? src`) that index held when assigned: content for a different item at the same index (the list changed) is stale (DESIGN.md §2.3). */
+  assignedKey: string | null;
 }
+
+/** An item's identity, the same key `updateSlides()` diffs by. */
+const keyOf = (item: GalleryItem | undefined): string | undefined =>
+  item ? (item.id ?? item.src) : undefined;
 
 /** A fully-built, ready-to-display node for a given item index — survives slot reassignment (see `cache` below), unlike `Slot.ready`, which resets the moment its slot moves on to a different index. */
 interface CacheEntry {
@@ -52,7 +58,7 @@ export class SlideManager {
    * only restart. `reveal()` looks up which slot currently wants this
    * index at resolve time, so a reshuffled pool still lands it correctly.
    */
-  private readonly pending = new Map<number, HTMLImageElement>();
+  private readonly pending = new Map<number, { img: HTMLImageElement; key: string | undefined }>();
 
   constructor(options: SlideManagerOptions) {
     this.element = document.createElement('div');
@@ -71,7 +77,7 @@ export class SlideManager {
       root.appendChild(media);
 
       this.element.appendChild(root);
-      return { root, media, offset, assignedIndex: null, ready: false };
+      return { root, media, offset, assignedIndex: null, ready: false, assignedKey: null };
     });
     this.applyTransforms(null);
   }
@@ -161,6 +167,30 @@ export class SlideManager {
     // since it falls far outside `centerIndex ± preload` as plain numbers.
     // Releases a dropped video here rather than just letting the reference
     // disappear (which would leave it paused-in-place, never released).
+    // DESIGN.md §2.3 — what's ready (or decoding) for an index that now holds a different
+    // item (the list changed) is stale: dropped, so that index rebuilds like a new one.
+    for (const [index, entry] of this.cache) {
+      if (keyOf(entry.item) !== keyOf(items[index])) {
+        releaseVideoNode(entry.node);
+        this.cache.delete(index);
+      }
+    }
+    for (const [index, decoding] of this.pending) {
+      if (decoding.key !== keyOf(items[index])) this.pending.delete(index); // (its reveal is then discarded)
+    }
+    for (const slot of this.slots) {
+      if (
+        slot.assignedIndex === null ||
+        slot.assignedKey === (keyOf(items[slot.assignedIndex]) ?? null)
+      )
+        continue;
+      slot.assignedIndex = null;
+      slot.assignedKey = null;
+      slot.ready = false;
+      releaseVideo(slot.media);
+      slot.media.replaceChildren();
+    }
+
     const windowIndices = new Set(targets.map((t) => t.index));
     for (const [index, entry] of this.cache) {
       if (!windowIndices.has(index)) {
@@ -202,6 +232,7 @@ export class SlideManager {
 
       if (!item) {
         slot.assignedIndex = null;
+        slot.assignedKey = null;
         slot.ready = false;
         releaseVideo(slot.media);
         slot.media.replaceChildren();
@@ -210,6 +241,7 @@ export class SlideManager {
       if (slot.assignedIndex === index) return; // unchanged — a decode already in flight here
 
       slot.assignedIndex = index;
+      slot.assignedKey = keyOf(item) ?? null;
       slot.ready = false;
       releaseVideo(slot.media);
       slot.media.replaceChildren(createSpinner());
@@ -336,9 +368,11 @@ export class SlideManager {
     if (item.srcset) img.srcset = item.srcset;
     if (item.sizes) img.sizes = item.sizes;
     img.src = item.src;
-    this.pending.set(index, img);
+    const decoding = { img, key: keyOf(item) };
+    this.pending.set(index, decoding);
 
     const reveal = (): void => {
+      if (this.pending.get(index) !== decoding) return; // dropped since: the list changed (§2.3)
       this.pending.delete(index);
       const entry: CacheEntry = { node: img, item };
       this.cache.set(index, entry);
@@ -608,6 +642,7 @@ export class SlideManager {
       releaseVideo(slot.media);
       slot.media.replaceChildren();
       slot.assignedIndex = null; // any decode still in `pending` correctly finds no slot wanting it once it resolves
+      slot.assignedKey = null;
       slot.ready = false;
     }
     this.cache.clear();
