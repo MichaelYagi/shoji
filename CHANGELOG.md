@@ -5,6 +5,19 @@ All notable changes to this project are documented here. Format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0, so minor bumps may
 still include breaking changes).
 
+## [0.1.0-beta.22] - 2026-12-18
+
+### Added
+
+- **Video player settings.** Four new Video plugin settings, each using the
+  provider's own player (nothing it draws is hidden), all optional:
+  `captions: 'off'` turns the provider's captions off (YouTube shows them by
+  itself for a muted viewer, or one whose account asks); `language` sets
+  YouTube's player text language (`'ja'`, `'pt-BR'`); `volume` (0–100) is
+  the volume each player starts at; and an item's own `video.start` is the
+  second it starts from (DESIGN.md §4.3 "Player settings"). The Video demo
+  page has an example.
+
 ## [0.1.0-beta.21] - 2026-12-09
 
 ### Fixed

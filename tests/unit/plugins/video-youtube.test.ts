@@ -51,6 +51,7 @@ function makeYTPlayerMock() {
       this.muted = false;
     });
     isMuted = vi.fn(() => this.muted);
+    setVolume = vi.fn();
     destroy = vi.fn();
     videoId: string;
     onReady?: () => void;

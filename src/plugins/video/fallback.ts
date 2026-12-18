@@ -30,6 +30,17 @@ export interface ProviderOptions {
   /** YouTube only: `https://www.youtube-nocookie.com` as the player host. */
   noCookie?: boolean;
   onEmbedError?: EmbedErrorHandler;
+  /** DESIGN.md §4.3 "Player settings": captions off; YouTube's interface language; the volume at start (0–100). */
+  captions?: 'auto' | 'off';
+  language?: string;
+  volume?: number;
+}
+
+/** A video item's `start` (seconds), or 0 — never negative, never NaN. */
+export function startOf(item: GalleryItem): number {
+  const v = item.video;
+  const start = v && (v.provider === 'youtube' || v.provider === 'vimeo') ? v.start : undefined;
+  return typeof start === 'number' && Number.isFinite(start) && start > 0 ? start : 0;
 }
 
 /** The provider's own page for this video, and the provider's display name — `null` for an item with no id to link to. */

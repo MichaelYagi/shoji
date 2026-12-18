@@ -38,6 +38,15 @@
     </p>
     <div id="gallery" class="thumb-grid"></div>
     <p id="status">Shoji not yet initialized.</p>
+    <h2>Player settings</h2>
+    <p>
+      The same video with the Video plugin's player settings: <code>captions: 'off'</code>,
+      <code>language: 'ja'</code> (the player's own text in Japanese), <code>volume: 40</code>, and
+      the item's own <code>video.start</code> (from 0:05). Each is the provider's own player
+      setting; nothing the provider draws is hidden.
+    </p>
+    <button type="button" id="settings-open">Open with player settings</button>
+    <div id="settings-gallery" hidden></div>
     <script type="module" src="./video.ts"></script>
   </body>
 </html>

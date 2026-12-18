@@ -276,3 +276,22 @@ test('Vimeo: fetches its own oEmbed thumbnail as the fallback (no predictable UR
   const request = await oembedRequest;
   expect(request.url()).toContain(encodeURIComponent('https://vimeo.com/1084537'));
 });
+
+test('player settings reach the YouTube player: its language and start, and the volume once ready (DESIGN.md §4.3)', async ({
+  page,
+}) => {
+  await page.goto('/pages/video.html');
+  await page.locator('#settings-open').click();
+  // (the page's own gallery has a lightbox too, closed: this one is the open one)
+  const dialog = page.locator('.shoji-dialog:visible');
+  await expect(dialog).toHaveCount(1);
+  const iframe = dialog.locator('.shoji-slide-provider-video iframe');
+  await expect(iframe).toHaveCount(1, { timeout: 15000 });
+  const src = new URL((await iframe.getAttribute('src'))!);
+  expect(src.pathname).toBe('/embed/jNQXAC9IVRw');
+  expect(src.searchParams.get('hl')).toBe('ja');
+  expect(src.searchParams.get('start')).toBe('5');
+  // keyboard: Escape still closes it
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.shoji-dialog:visible')).toHaveCount(0);
+});

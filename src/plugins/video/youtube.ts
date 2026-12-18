@@ -1,5 +1,5 @@
 import type { VideoProviderRenderer } from '../../core/plugin';
-import type { ProviderOptions } from './fallback';
+import { startOf, type ProviderOptions } from './fallback';
 
 /**
  * The bits of the YouTube IFrame Player API actually used here — not in
@@ -13,6 +13,9 @@ interface YTPlayer {
   mute(): void;
   unMute(): void;
   isMuted(): boolean;
+  setVolume(volume: number): void;
+  /** Not in YouTube's own typings, long present: `'captions'` turns captions off (DESIGN.md §4.3 "Player settings"). */
+  unloadModule?(name: string): void;
   destroy(): void;
 }
 
@@ -39,7 +42,7 @@ interface YTNamespace {
       videoId: string;
       /** DESIGN.md §4.3 `noCookie` — the IFrame API's own player-host option. */
       host?: string;
-      playerVars?: { playsinline?: 0 | 1; rel?: 0 | 1 };
+      playerVars?: { playsinline?: 0 | 1; rel?: 0 | 1; hl?: string; start?: number };
       events?: {
         onReady?: () => void;
         onStateChange?: (event: YTPlayerStateEvent) => void;
@@ -192,11 +195,19 @@ const render = (
   // sends no referrer — a host's own `Referrer-Policy: no-referrer` would
   // otherwise break every embed. The origin only, and only to YouTube.
   const host = options.noCookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+  // DESIGN.md §4.3 "Player settings": the interface language and where to start, as the
+  // player's own parameters
+  const start = Math.floor(startOf(item));
+  const extra: { hl?: string; start?: number } = {
+    ...(options.language ? { hl: options.language } : {}),
+    ...(start > 0 ? { start } : {}),
+  };
   const query = new URLSearchParams({
     enablejsapi: '1',
     playsinline: '1',
     rel: '0',
     origin: window.location.origin,
+    ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, String(v)])),
   });
   const mount = document.createElement('iframe');
   mount.src = `${host}/embed/${encodeURIComponent(videoId)}?${query}`;
@@ -214,7 +225,7 @@ const render = (
     const player = new YT.Player(mount, {
       videoId,
       ...(options.noCookie ? { host: 'https://www.youtube-nocookie.com' } : {}),
-      playerVars: { playsinline: 1, rel: 0 },
+      playerVars: { playsinline: 1, rel: 0, ...extra },
       events: {
         // `new YT.Player()` returns before the embed's own internal bootstrap
         // (its postMessage handshake with youtube.com) finishes — calling
@@ -228,9 +239,16 @@ const render = (
         // ready?" instead of just "did we build the wrapper closures?".
         onReady: () => {
           wirePlayableContract(container, player);
+          if (options.volume !== undefined) player.setVolume(options.volume);
           onReady();
         },
-        onStateChange: (event) => handleStateChange(event, YT, playable),
+        onStateChange: (event) => {
+          // (the captions module loads as it plays, and again after a seek or a loop)
+          if (options.captions === 'off' && event.data === YT.PlayerState.PLAYING) {
+            player.unloadModule?.('captions');
+          }
+          handleStateChange(event, YT, playable);
+        },
         // bubbles: true — reaches .shoji-slide-media (the pool slot, always
         // present regardless of readiness) without needing wirePlayableContract
         // to have run first; onError can fire instead of onReady entirely

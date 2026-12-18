@@ -194,6 +194,23 @@
                 >
                 is replaced with the provider's name).
               </li>
+              <li>
+                <code>captions</code> (<code>'auto'</code>) — <code>'off'</code> turns the
+                provider's captions off (YouTube shows them by itself for a muted viewer, or one
+                whose account asks for them).
+              </li>
+              <li>
+                <code>language</code> — the player's own interface language (<code>'ja'</code>,
+                <code>'pt-BR'</code>): YouTube only; Vimeo's player follows the browser.
+              </li>
+              <li>
+                <code>volume</code> — the volume each player starts at, 0–100 (default: the
+                provider's own).
+              </li>
+              <li>
+                An item's <code>video.start</code> — the second it starts from:
+                <code>{ provider: 'youtube', id, start: 30 }</code>.
+              </li>
             </ul>
           </td>
         </tr>
