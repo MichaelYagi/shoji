@@ -20,6 +20,24 @@ export interface VideoOptions {
   noCookie?: boolean;
   /** `videoUnavailable`, and `watchVideo` (`{provider}` is replaced with "YouTube"/"Vimeo"). */
   locale?: Partial<FallbackLocale>;
+  /** `'off'`: the provider's captions turned off (YouTube shows them by itself for a muted viewer, or one whose account asks). Default `'auto'`: the provider decides. */
+  captions?: 'auto' | 'off';
+  /** The player's own interface language (`'ja'`, `'pt-BR'`): YouTube only; Vimeo follows the browser. */
+  language?: string;
+  /** The volume each player starts at, 0–100. Default: the provider's own. */
+  volume?: number;
+}
+
+function readLanguage(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$/.test(value)
+    ? value
+    : undefined;
+}
+
+function readVolume(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(100, Math.max(0, Math.round(value)))
+    : undefined;
 }
 
 function readMode(value: unknown): EmbedErrorMode {
@@ -77,7 +95,13 @@ export const Video: ShojiPlugin = {
       if (item && waiting.delete(item)) openPage(item);
     });
 
-    const providerOptions = { noCookie: ctx.options.noCookie === true, onEmbedError };
+    const providerOptions = {
+      noCookie: ctx.options.noCookie === true,
+      onEmbedError,
+      captions: ctx.options.captions === 'off' ? ('off' as const) : ('auto' as const),
+      language: readLanguage(ctx.options.language),
+      volume: readVolume(ctx.options.volume),
+    };
     const offYouTube = ctx.ui.registerVideoProvider(
       'youtube',
       createYouTubeRenderer(providerOptions),

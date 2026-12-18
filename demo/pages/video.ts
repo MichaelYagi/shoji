@@ -70,3 +70,26 @@ if (gallery && status) {
   const instance = new Shoji(gallery, { plugins: [Shoji.Video, Shoji.Autoplay] });
   wireStatus(instance, status);
 }
+
+// DESIGN.md §4.3 "Player settings": the same video, with the plugin's player settings and
+// the item's own start
+const settingsHost = document.querySelector<HTMLDivElement>('#settings-gallery');
+const settingsOpen = document.querySelector<HTMLButtonElement>('#settings-open');
+if (settingsHost && settingsOpen) {
+  // (made on the first click: one lightbox on the page until then, as the tests above expect)
+  let withSettings: InstanceType<typeof Shoji> | null = null;
+  settingsOpen.addEventListener('click', () => {
+    withSettings ??= new Shoji(settingsHost, {
+      items: [
+        {
+          src: `https://youtu.be/${YOUTUBE_ID}`,
+          alt: 'Me at the zoo',
+          video: { provider: 'youtube', id: YOUTUBE_ID, start: 5 },
+        },
+      ],
+      plugins: [Shoji.Video],
+      video: { captions: 'off', language: 'ja', volume: 40 },
+    });
+    withSettings.open(0);
+  });
+}

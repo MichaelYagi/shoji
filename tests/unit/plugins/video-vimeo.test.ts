@@ -48,6 +48,9 @@ function makeVimeoPlayerMock() {
     play = vi.fn(() => Promise.resolve());
     pause = vi.fn(() => Promise.resolve());
     setMuted = vi.fn((muted: boolean) => Promise.resolve(muted));
+    setVolume = vi.fn((volume: number) => Promise.resolve(volume));
+    setCurrentTime = vi.fn((seconds: number) => Promise.resolve(seconds));
+    disableTextTrack = vi.fn(() => Promise.resolve());
     destroy = vi.fn(() => Promise.resolve());
     // 0 by default — falsy, so the `if (width && height)` guard in
     // vimeo.ts's ready() handler skips writing --shoji-provider-video-aspect

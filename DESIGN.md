@@ -764,6 +764,24 @@ video: {
 - **YouTube's iframe is built by the renderer, then the IFrame API attaches to it (`new YT.Player(iframe, ...)`), instead of letting the API replace a placeholder `<div>` with an iframe of its own — a real bug, found integrating into a real host.** YouTube now refuses an embed whose page sends no referrer (error 153, "embedder identity missing"); a host with `Referrer-Policy: no-referrer` (a common hardening header) therefore had every embed fail in WebKit — confirmed directly in a real host, Chromium happened to tolerate it. Only an element Shoji creates itself can carry its own `referrerpolicy="strict-origin-when-cross-origin"`: the page's origin only, and only to YouTube, leaving the host's own policy untouched for everything else. The iframe's `src` carries `enablejsapi=1` and `origin` (what the API needs to talk to an iframe it didn't build), `playsinline=1`/`rel=0` (as `playerVars` did), on `noCookie`'s host when set.
 - The fallback's styling lives in core's `shoji.css` alongside the rest of `.shoji-slide-provider-video` (the Video plugin still ships no CSS of its own), via `--shoji-*` custom properties.
 
+**Player settings (`captions`, `language`, `volume`, and a per-item `start`) — requested directly, from a real integration: a host showing film trailers wanted captions off (YouTube turns them on by itself for a muted or caption-preferring viewer), the player's own text in the host's language, a quieter start, and to carry a trailer on from where the viewer left it elsewhere on the page.** Each uses only what the provider's own player offers — nothing drawn by the provider is hidden or covered. Plugin options, under `options.video` (all optional; unset, nothing changes):
+
+```ts
+video: {
+  captions?: 'auto' | 'off'; // default 'auto': the provider decides
+  language?: string;         // e.g. 'ja' — YouTube only
+  volume?: number;           // 0–100, set once the player is ready
+}
+// per item:
+{ video: { provider: 'youtube' | 'vimeo', id, start?: number } } // seconds
+```
+
+- **`captions: 'off'`**: YouTube: the player's captions module is unloaded (`unloadModule('captions')`) each time it starts playing — the module loads at playback, and again after a seek or a loop, so once at `onReady` isn't enough; YouTube has no player parameter that forces captions off (`cc_load_policy` only forces them on). Vimeo: `disableTextTrack()` once ready. A player that lacks the method (it's absent from YouTube's own typings) is left alone.
+- **`language`**: YouTube's `hl` player parameter — the language of the player's own interface text (its buttons, its error and "Watch on YouTube" messages). Ignored unless it looks like a language tag (letters, optionally `-` and a region: `ja`, `pt-BR`). Vimeo's player follows the viewer's browser; it has no equivalent, so it's ignored there.
+- **`volume`**: clamped to 0–100; YouTube `setVolume(n)`, Vimeo `setVolume(n / 100)`, once ready. Muting is untouched (a muted player stays muted at that volume).
+- **`item.video.start`** (seconds, ≥ 0; fractions dropped for YouTube, whose `start` takes whole seconds): YouTube's `start` player parameter; Vimeo `setCurrentTime(start)` once ready, before the slide is revealed. Per item rather than a plugin option: it's where *this* video should begin.
+- These go into YouTube's iframe `src` (`hl`, `start`) alongside `enablejsapi`/`origin`/`playsinline`/`rel`, and into `playerVars` likewise.
+
 ### 4.4 Fullscreen (`src/plugins/fullscreen`)
 
 `new Shoji(el, { plugins: [Shoji.Fullscreen] })` — no options object needed. A toolbar toggle button (`'right'` slot) puts `ctx.ui.outer()` — `.shoji-outer`, the *whole* lightbox (backdrop, dialog, controls), not just the slide media — into the browser's native fullscreen mode. No toolbar button at all (not a disabled one) on a browser with no Fullscreen API support at all, checked once via `document.fullscreenEnabled`/the vendor-prefixed `webkitFullscreenEnabled` (historically Safari on iOS) — nothing to control there, so nothing is shown.

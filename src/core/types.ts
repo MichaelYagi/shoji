@@ -83,7 +83,13 @@ export interface MediaSource {
  */
 export type VideoDescriptor =
   | { provider: 'html5' }
-  | { provider: 'youtube' | 'vimeo'; id?: string; url?: string }
+  | {
+      provider: 'youtube' | 'vimeo';
+      id?: string;
+      url?: string;
+      /** Seconds to start from (Video plugin, DESIGN.md §4.3 "Player settings"). */
+      start?: number;
+    }
   | {
       provider: 'custom';
       /** Same contract as `plugin.ts`'s `VideoProviderRenderer` — see its doc comment. */

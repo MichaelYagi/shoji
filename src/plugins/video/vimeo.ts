@@ -1,5 +1,5 @@
 import type { VideoProviderRenderer } from '../../core/plugin';
-import type { ProviderOptions } from './fallback';
+import { startOf, type ProviderOptions } from './fallback';
 
 /**
  * The bits of Vimeo's Player SDK actually used here — not in `lib.dom.d.ts`
@@ -14,6 +14,9 @@ interface VimeoPlayer {
   play(): Promise<void>;
   pause(): Promise<void>;
   setMuted(muted: boolean): Promise<boolean>;
+  setVolume(volume: number): Promise<number>;
+  setCurrentTime(seconds: number): Promise<number>;
+  disableTextTrack(): Promise<void>;
   ready(): Promise<void>;
   destroy(): Promise<void>;
   /** The video's own real native pixel dimensions — used to correct `--shoji-provider-video-aspect` (see the `player.ready()` handler below) if a host's declared `item.width`/`item.height` doesn't match. */
@@ -290,6 +293,11 @@ const render = (
 
     player.ready().then(() => {
       wirePlayableContract(container, player);
+      // DESIGN.md §4.3 "Player settings" (each swallowed: a refusal never blocks the slide)
+      if (options.volume !== undefined) void player.setVolume(options.volume / 100).catch(() => {});
+      if (options.captions === 'off') void player.disableTextTrack().catch(() => {});
+      const start = startOf(item);
+      if (start > 0) void player.setCurrentTime(start).catch(() => {});
       // A real bug, reported from real usage: a host's declared
       // `item.width`/`item.height` (what `--shoji-provider-video-aspect`,
       // shoji.css, is normally set from — SlideManager.ts's `applyAspect()`)
