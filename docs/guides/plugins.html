@@ -71,13 +71,16 @@
           <td><code>Shoji.Zoom</code> / <code>zoom</code></td>
           <td>
             Pinch, double-tap/double-click, wheel/trackpad-scroll, and three toolbar buttons (zoom
-            in/out, actual size) — pan by dragging once zoomed. Buttons are hidden entirely on a
-            video slide (nothing to zoom).
+            in/out, actual size) — pan by dragging once zoomed, or with <kbd>Shift</kbd> + the arrow
+            keys or <kbd>Shift</kbd> + <kbd>w</kbd>/<kbd>a</kbd>/<kbd>s</kbd>/<kbd>d</kbd> (not
+            zoomed, those keys keep their usual meaning). <kbd>w</kbd>/<kbd>s</kbd> zoom in/out.
+            Buttons are hidden entirely on a video slide (nothing to zoom).
           </td>
           <td>
             <code>maxScale</code> (4), <code>doubleTapScale</code> (2),
-            <code>buttonStep</code> (1.5), <code>mouseWheelZoom</code> (<code>true</code> — any
-            wheel event zooms, the only way to also catch a trackpad's plain two-finger drag;
+            <code>buttonStep</code> (1.5), <code>keyPanStep</code> (0.15 of the visible area per
+            Shift + arrow press), <code>mouseWheelZoom</code> (<code>true</code> — any wheel event
+            zooms, the only way to also catch a trackpad's plain two-finger drag;
             <code>'ctrl'</code> restricts it to ctrl+wheel, <code>false</code> disables it)
           </td>
         </tr>
@@ -397,7 +400,10 @@ requires: ['zoom', 'myOtherPlugin']</code></pre>
       </li>
       <li>
         <code>ctx.ui.registerShortcut(key, fn)</code> — a keyboard shortcut, scoped to while the
-        lightbox is open.
+        lightbox is open. <code>key</code> is <code>event.key</code>;
+        <code>'Shift+' + event.key</code> (e.g. <code>'Shift+ArrowLeft'</code>) fires only with
+        <kbd>Shift</kbd> held, before the key's own binding — return <code>false</code> from it to
+        hand the key on to that binding unchanged.
       </li>
       <li>
         <code>ctx.ui.registerVideoProvider(name, renderFn)</code> — supplies the embed for a
