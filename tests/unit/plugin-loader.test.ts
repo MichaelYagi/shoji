@@ -298,6 +298,33 @@ describe('Plugin loader', () => {
     gallery.destroy();
   });
 
+  it("registerShortcut('Shift+<key>', fn): only with Shift held, before the key's own binding; returning false hands the key on", () => {
+    const chord = vi.fn<(e: KeyboardEvent) => void | false>(() => false);
+    const plain = vi.fn();
+    const plugin = stubPlugin({
+      init(ctx) {
+        ctx.ui.registerShortcut('Shift+P', chord);
+        ctx.ui.registerShortcut('P', plain);
+      },
+    });
+    const gallery = makeGallery([plugin]);
+    gallery.open(0);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'P' })); // Caps Lock, no Shift
+    expect(chord).not.toHaveBeenCalled();
+    expect(plain).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'P', shiftKey: true }));
+    expect(chord).toHaveBeenCalledTimes(1);
+    expect(plain).toHaveBeenCalledTimes(2); // handed on: false
+
+    chord.mockImplementation(() => undefined);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'P', shiftKey: true }));
+    expect(chord).toHaveBeenCalledTimes(2);
+    expect(plain).toHaveBeenCalledTimes(2); // claimed this time
+    gallery.destroy();
+  });
+
   it('ctx.storage.get/set round-trips a value scoped to this gallery instance', () => {
     const plugin = stubPlugin({
       init(ctx) {

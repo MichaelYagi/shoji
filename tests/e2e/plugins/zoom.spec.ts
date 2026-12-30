@@ -446,3 +446,35 @@ test("a plain (non-ctrl) mouse wheel zooms in, by default (mouseWheelZoom: true)
   const scale = Number(after.match(/scale3d\(([\d.]+),/)?.[1]);
   expect(scale).toBeGreaterThan(1);
 });
+
+test('zoomed: Shift + arrow keys and Shift + w/a/s/d move around the image; not zoomed, Shift + → still goes to the next slide', async ({
+  page,
+}) => {
+  await openLightbox(page);
+
+  // not zoomed: Shift doesn't change what the keys do
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.locator('.shoji-counter')).toHaveText('2 / 4');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(page.locator('.shoji-counter')).toHaveText('1 / 4');
+
+  // twice: at 1.5x the fixture photo still fits the dialog's width (nothing to move along)
+  const zoomIn = page.locator('.shoji-toolbar-button[aria-label="Zoom in"]');
+  await zoomIn.click();
+  await expect.poll(() => activeImgTransform(page)).toContain('scale3d(1.5');
+  await zoomIn.click();
+  await expect.poll(() => activeImgTransform(page)).toContain('scale3d(2.25');
+  const zoomed = await activeImgTransform(page);
+
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(() => activeImgTransform(page)).not.toBe(zoomed);
+  const moved = await activeImgTransform(page);
+  expect(moved).toContain('scale3d(2.25'); // moved, not zoomed further
+  await page.keyboard.press('Shift+KeyA');
+  await expect.poll(() => activeImgTransform(page)).not.toBe(moved);
+  await expect(page.locator('.shoji-counter')).toHaveText('1 / 4'); // never changed slide
+
+  // the plain keys keep their meaning while zoomed
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.shoji-counter')).toHaveText('2 / 4');
+});

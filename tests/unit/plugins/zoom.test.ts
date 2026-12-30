@@ -363,6 +363,103 @@ describe('Zoom — requestZoom* commands (DESIGN.md §4.6), a generic surface fo
   });
 });
 
+function pressShift(key: string): void {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true }));
+}
+
+describe('Zoom — Shift + arrows / Shift + w/a/s/d move around the image while zoomed', () => {
+  it('zoomed: Shift + each arrow moves the image (it stays on the same slide, at the same scale)', async () => {
+    const gallery = makeGallery();
+    gallery.open(0);
+    await flushSlideLoad();
+    press('w');
+    const zoomed = activeImg().style.transform;
+    expect(zoomed).toContain('scale3d(1.5, 1.5, 1)');
+
+    pressShift('ArrowRight');
+    const right = activeImg().style.transform;
+    expect(right).not.toBe(zoomed);
+    expect(right).toContain('scale3d(1.5, 1.5, 1)');
+    expect(gallery.currentIndex).toBe(0);
+    pressShift('ArrowLeft');
+    pressShift('ArrowLeft');
+    expect(activeImg().style.transform).not.toBe(right);
+    pressShift('ArrowDown');
+    pressShift('ArrowUp');
+    expect(gallery.currentIndex).toBe(0);
+    gallery.destroy();
+  });
+
+  it('zoomed: Shift + w/a/s/d (either case: Caps Lock too) move it, not zoom or change slide', async () => {
+    const gallery = makeGallery();
+    gallery.open(0);
+    await flushSlideLoad();
+    press('w');
+    for (const key of ['D', 'A', 'W', 'S', 'd', 'a', 'w', 's']) {
+      const before = activeImg().style.transform;
+      pressShift(key);
+      expect(activeImg().style.transform).toContain('scale3d(1.5, 1.5, 1)');
+      expect(gallery.currentIndex).toBe(0);
+      if (key === 'D' || key === 'A') expect(activeImg().style.transform).not.toBe(before);
+    }
+    gallery.destroy();
+  });
+
+  it('zoomed: the plain keys keep their meaning — arrows/a/d change slide, w/s zoom, W without Shift (Caps Lock) zooms', async () => {
+    const gallery = makeGallery();
+    gallery.open(0);
+    await flushSlideLoad();
+    press('w');
+    press('W');
+    expect(activeImg().style.transform).toContain('scale3d(2.25, 2.25, 1)');
+    press('ArrowRight');
+    expect(gallery.currentIndex).toBe(1);
+    gallery.destroy();
+  });
+
+  it('not zoomed: every Shift key keeps its existing meaning (Shift+→/D next, Shift+←/A previous, Shift+W/S zoom)', async () => {
+    const gallery = makeGallery();
+    gallery.open(0);
+    await flushSlideLoad();
+    pressShift('ArrowRight');
+    expect(gallery.currentIndex).toBe(1);
+    pressShift('ArrowLeft');
+    expect(gallery.currentIndex).toBe(0);
+    pressShift('D');
+    expect(gallery.currentIndex).toBe(1);
+    pressShift('A');
+    expect(gallery.currentIndex).toBe(0);
+    gallery.destroy();
+  });
+
+  it('not zoomed: Shift+W/S still zoom in and out', async () => {
+    const gallery = makeGallery();
+    gallery.open(0);
+    await flushSlideLoad();
+    pressShift('W');
+    expect(activeImg().style.transform).toContain('scale3d(1.5, 1.5, 1)');
+    gallery.destroy();
+  });
+
+  it('keyPanStep sets how far one press moves it', async () => {
+    const small = makeGallery({ zoom: { keyPanStep: 0.05 } });
+    small.open(0);
+    await flushSlideLoad();
+    press('w');
+    pressShift('ArrowRight');
+    const smallMove = activeImg().style.transform;
+    small.destroy();
+    document.body.innerHTML = '';
+    const big = makeGallery({ zoom: { keyPanStep: 0.2 } });
+    big.open(0);
+    await flushSlideLoad();
+    press('w');
+    pressShift('ArrowRight');
+    expect(activeImg().style.transform).not.toBe(smallMove);
+    big.destroy();
+  });
+});
+
 describe('Zoom — w/s keyboard shortcuts (same fixed step as the toolbar buttons)', () => {
   it('w zooms in, s zooms out — same as clicking the toolbar buttons', async () => {
     const gallery = makeGallery();

@@ -65,7 +65,8 @@ export interface PluginContext {
     toolbar(slot: 'left' | 'center' | 'right', el: HTMLElement | ButtonSpec): Unsubscribe;
     overlay(el: HTMLElement, layer?: number): Unsubscribe;
     outer(): HTMLElement;
-    registerShortcut(key: KeySpec, fn: (e: KeyboardEvent) => void): Unsubscribe;
+    /** `key` = `event.key` (`' '` for Space). `'Shift+' + event.key` (e.g. `'Shift+ArrowLeft'`) only fires with Shift held, checked before the key's own binding; its handler returning `false` hands the key on to that binding (DESIGN.md §4.6). */
+    registerShortcut(key: KeySpec, fn: (e: KeyboardEvent) => void | false): Unsubscribe;
     /** `name` matches `VideoDescriptor['provider']` (e.g. `'youtube'`). Last registration wins; unregistering a stale one is a no-op if something else has since replaced it. */
     registerVideoProvider(name: string, render: VideoProviderRenderer): Unsubscribe;
   };

@@ -25,6 +25,8 @@ export interface ZoomOptions {
   doubleTapScale?: number;
   /** Multiplier applied per zoom-in/zoom-out toolbar button click. Default 1.5. */
   buttonStep?: number;
+  /** While zoomed in, how far one press of Shift + an arrow key (or Shift + `w`/`a`/`s`/`d`) moves around the image, as a fraction of the visible area. Default 0.15. */
+  keyPanStep?: number;
   /**
    * Which wheel/trackpad-scroll input zooms the active photo, on top of
    * pinch, the toolbar buttons, and `w`/`s`. `true` (default): any wheel
@@ -86,6 +88,7 @@ export const Zoom: ShojiPlugin = {
     maxScale: 4,
     doubleTapScale: 2,
     buttonStep: 1.5,
+    keyPanStep: 0.15,
     mouseWheelZoom: true,
   } satisfies ZoomOptions,
 
@@ -94,6 +97,7 @@ export const Zoom: ShojiPlugin = {
     const maxScale = Number(ctx.options.maxScale ?? 4);
     const doubleTapScale = Number(ctx.options.doubleTapScale ?? 2);
     const buttonStep = Number(ctx.options.buttonStep ?? 1.5);
+    const keyPanStep = Number(ctx.options.keyPanStep ?? 0.15);
     const mouseWheelZoom = (ctx.options.mouseWheelZoom as boolean | 'ctrl' | undefined) ?? true;
     const locale = (gallery.options.locale ?? {}) as Record<string, string>;
     const zoomInLabel = locale.zoomIn ?? 'Zoom in';
@@ -549,11 +553,44 @@ export const Zoom: ShojiPlugin = {
     // w/s zoom in/out, same step as the toolbar buttons — both cases
     // registered explicitly (registerShortcut matches event.key verbatim,
     // no case-insensitive matching of its own) so Shift/CapsLock still work.
+    // DESIGN.md §4.6 — Shift + arrows / Shift + w/a/s/d move around the
+    // image while zoomed in; `false` when not zoomed, so the key keeps its
+    // usual meaning (navigation, w/s zoom) exactly as before.
+    function keyPan(dirX: number, dirY: number): false | void {
+      if (scale <= ZOOM_EPSILON || !natural || !container || !originOffset) return false;
+      const img = getImg();
+      if (!img) return false;
+      const box = container;
+      const offset = originOffset;
+      const media = gallery.getActiveMedia();
+      const m = parseLinearTransform(media ? getComputedStyle(media).transform : 'none');
+      // moving right shows more of the right: the image itself goes left
+      const { tx: dx, ty: dy } = screenDeltaToLocal(
+        -dirX * box.width * keyPanStep,
+        -dirY * box.height * keyPanStep,
+        m,
+      );
+      const size = natural;
+      withTransition(img, () => {
+        pan = clampPan(size, box, scale, { tx: pan.tx + dx, ty: pan.ty + dy }, m, offset);
+        apply();
+      });
+    }
+    const PAN_KEYS: [string[], number, number][] = [
+      [['ArrowLeft', 'A', 'a'], -1, 0],
+      [['ArrowRight', 'D', 'd'], 1, 0],
+      [['ArrowUp', 'W', 'w'], 0, -1],
+      [['ArrowDown', 'S', 's'], 0, 1],
+    ];
+
     const removeShortcuts = [
       ctx.ui.registerShortcut('w', zoomInStep),
       ctx.ui.registerShortcut('W', zoomInStep),
       ctx.ui.registerShortcut('s', zoomOutStep),
       ctx.ui.registerShortcut('S', zoomOutStep),
+      ...PAN_KEYS.flatMap(([keys, x, y]) =>
+        keys.map((k) => ctx.ui.registerShortcut(`Shift+${k}`, () => keyPan(x, y))),
+      ),
     ];
 
     const offOpen = ctx.on('afterOpen', () => {

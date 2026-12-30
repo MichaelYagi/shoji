@@ -5,6 +5,20 @@ All notable changes to this project are documented here. Format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0, so minor bumps may
 still include breaking changes).
 
+## [0.1.0-beta.23] - 2026-12-29
+
+### Added
+
+- **Move around a zoomed photo with the keyboard.** While zoomed in, Shift +
+  the arrow keys, or Shift + `w`/`a`/`s`/`d`, move around the image (one press
+  moves 15% of the visible area, held keys repeat; Zoom's new `keyPanStep`
+  sets how far). Nothing else changes: not zoomed, those keys do what they
+  always did, and while zoomed the plain keys still change slides (arrows,
+  `a`/`d`) and zoom (`w`/`s`) (DESIGN.md §4.6).
+- **`Shift+` plugin shortcuts.** `ctx.ui.registerShortcut('Shift+ArrowLeft',
+fn)` fires only with Shift held, before the key's own binding; returning
+  `false` hands the key on to that binding unchanged (DESIGN.md §3/§4.6).
+
 ## [0.1.0-beta.22] - 2026-12-18
 
 ### Added

@@ -264,7 +264,7 @@ export class Gallery {
   }> = [];
   private toolbarOverflowOpen = false;
   private toolbarOverflowReturnFocus: HTMLElement | null = null;
-  private readonly shortcuts = new Map<string, (e: KeyboardEvent) => void>();
+  private readonly shortcuts = new Map<string, (e: KeyboardEvent) => void | false>();
   private readonly pluginStorage = new Map<string, unknown>();
   /** Backs `getActivePlugins()`. */
   private readonly activePluginNames = new Set<string>();
@@ -343,6 +343,15 @@ export class Gallery {
     if (document.activeElement instanceof HTMLVideoElement && event.key !== 'Escape') return;
 
     this.onActivity();
+    // DESIGN.md §4.6 — a Shift chord a plugin claimed, before the key's own
+    // binding; `false` from it hands the key on, unchanged.
+    if (event.shiftKey) {
+      const chord = this.shortcuts.get(`Shift+${event.key}`);
+      if (chord && chord(event) !== false) {
+        event.preventDefault();
+        return;
+      }
+    }
     switch (event.key) {
       case 'Escape':
         if (this.closable) this.close();
